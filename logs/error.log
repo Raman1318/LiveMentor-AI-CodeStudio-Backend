@@ -1150,3 +1150,232 @@ ReferenceError: validateQuery is not defined
   "version": "1.0.0",
   "error": "validateQuery is not defined"
 }
+2026-05-01 23:20:31.424 [ERROR]: Gemini assistant request failed
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0",
+  "status": 429,
+  "payload": {
+    "error": {
+      "code": 429,
+      "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: 0, model: gemini-2.0-flash\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-2.0-flash\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 0, model: gemini-2.0-flash\nPlease retry in 26.175292039s.",
+      "status": "RESOURCE_EXHAUSTED",
+      "details": [
+        {
+          "@type": "type.googleapis.com/google.rpc.Help",
+          "links": [
+            {
+              "description": "Learn more about Gemini API quotas",
+              "url": "https://ai.google.dev/gemini-api/docs/rate-limits"
+            }
+          ]
+        },
+        {
+          "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+          "violations": [
+            {
+              "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_input_token_count",
+              "quotaId": "GenerateContentInputTokensPerModelPerMinute-FreeTier",
+              "quotaDimensions": {
+                "location": "global",
+                "model": "gemini-2.0-flash"
+              }
+            },
+            {
+              "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+              "quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier",
+              "quotaDimensions": {
+                "location": "global",
+                "model": "gemini-2.0-flash"
+              }
+            },
+            {
+              "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+              "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+              "quotaDimensions": {
+                "location": "global",
+                "model": "gemini-2.0-flash"
+              }
+            }
+          ]
+        },
+        {
+          "@type": "type.googleapis.com/google.rpc.RetryInfo",
+          "retryDelay": "26s"
+        }
+      ]
+    }
+  }
+}
+2026-05-02 07:15:44.255 [ERROR]: Error occurred: CORS origin not allowed: http://localhost:5174
+Error: CORS origin not allowed: http://localhost:5174
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/config/cors.js:96:14
+    at D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:219:13
+    at optionsCallback (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:199:9)
+    at corsMiddleware (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:204:7)
+    at Layer.handle [as handle_request] (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:328:13)
+    at D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:346:12)
+    at next (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:280:10)
+    at internalNext (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/node_modules/helmet/index.mjs:533:6)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0",
+  "url": "/api/auth/login",
+  "method": "OPTIONS",
+  "ip": "::1",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+}
+2026-05-02 08:26:40.116 [ERROR]: Error occurred: CORS origin not allowed: http://127.0.0.1:63018
+Error: CORS origin not allowed: http://127.0.0.1:63018
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/config/cors.js:96:14
+    at D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:219:13
+    at optionsCallback (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:199:9)
+    at corsMiddleware (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:204:7)
+    at Layer.handle [as handle_request] (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:328:13)
+    at D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:346:12)
+    at next (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:280:10)
+    at internalNext (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/node_modules/helmet/index.mjs:533:6)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0",
+  "url": "/api/auth/login",
+  "method": "OPTIONS",
+  "ip": "::1",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+}
+2026-05-02 08:30:10.721 [ERROR]: Error occurred: CORS origin not allowed: http://127.0.0.1:63018
+Error: CORS origin not allowed: http://127.0.0.1:63018
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/config/cors.js:96:14
+    at D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:219:13
+    at optionsCallback (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:199:9)
+    at corsMiddleware (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\cors\lib\index.js:204:7)
+    at Layer.handle [as handle_request] (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:328:13)
+    at D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:346:12)
+    at next (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\express\lib\router\index.js:280:10)
+    at internalNext (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/node_modules/helmet/index.mjs:533:6)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0",
+  "url": "/api/auth/login",
+  "method": "OPTIONS",
+  "ip": "::1",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+}
+2026-05-02 08:44:02.535 [ERROR]: Create assignment error: Invalid option : timeStyle
+TypeError: Invalid option : timeStyle
+    at Date.toLocaleDateString (<anonymous>)
+    at formatDeadline (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:94:19)
+    at emitAssignmentToStudents (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:112:23)
+    at emitAssignmentAssigned (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:143:3)
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:326:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0"
+}
+2026-05-02 08:44:17.747 [ERROR]: Create assignment error: Invalid option : timeStyle
+TypeError: Invalid option : timeStyle
+    at Date.toLocaleDateString (<anonymous>)
+    at formatDeadline (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:94:19)
+    at emitAssignmentToStudents (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:112:23)
+    at emitAssignmentAssigned (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:143:3)
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:326:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0"
+}
+2026-05-02 08:55:24.229 [ERROR]: Create assignment error: Invalid option : timeStyle
+TypeError: Invalid option : timeStyle
+    at Date.toLocaleDateString (<anonymous>)
+    at formatDeadline (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:94:19)
+    at emitAssignmentToStudents (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:112:23)
+    at emitAssignmentAssigned (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:143:3)
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:326:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0"
+}
+2026-05-02 09:15:15.749 [ERROR]: Create assignment error: Invalid option : timeStyle
+TypeError: Invalid option : timeStyle
+    at Date.toLocaleDateString (<anonymous>)
+    at formatDeadline (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:94:19)
+    at emitAssignmentToStudents (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:112:23)
+    at emitAssignmentAssigned (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:143:3)
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:326:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0"
+}
+2026-05-02 09:17:39.114 [ERROR]: Create assignment error: Invalid option : timeStyle
+TypeError: Invalid option : timeStyle
+    at Date.toLocaleDateString (<anonymous>)
+    at formatDeadline (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:94:19)
+    at emitAssignmentToStudents (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:112:23)
+    at emitAssignmentAssigned (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:143:3)
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:326:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0"
+}
+2026-05-02 09:18:06.597 [ERROR]: Create assignment error: Invalid option : timeStyle
+TypeError: Invalid option : timeStyle
+    at Date.toLocaleDateString (<anonymous>)
+    at formatDeadline (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:94:19)
+    at emitAssignmentToStudents (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:112:23)
+    at emitAssignmentAssigned (file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:143:3)
+    at file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:326:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0"
+}
+2026-05-02 10:02:00.176 [ERROR]: Create assignment error: Assignment validation failed: description: Path `description` is required.
+ValidationError: Assignment validation failed: description: Path `description` is required.
+    at model.validate (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\mongoose\lib\document.js:2864:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async model.$__save (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\mongoose\lib\model.js:389:7)
+    at async model.save (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\mongoose\lib\model.js:663:5)
+    at async Function.create (D:\New Major 2\LiveMentor-AI-CodeStudio-Backend\node_modules\mongoose\lib\model.js:2750:5)
+    at async file:///D:/New%20Major%202/LiveMentor-AI-CodeStudio-Backend/src/routes/assignments.js:321:26
+{
+  "service": "livementor-backend",
+  "environment": "development",
+  "version": "1.0.0",
+  "errors": {
+    "description": {
+      "name": "ValidatorError",
+      "message": "Path `description` is required.",
+      "properties": {
+        "message": "Path `description` is required.",
+        "type": "required",
+        "path": "description",
+        "value": "",
+        "length": 0
+      },
+      "kind": "required",
+      "path": "description",
+      "value": ""
+    }
+  },
+  "_message": "Assignment validation failed"
+}

@@ -17,6 +17,8 @@ const SUBMISSION_RETENTION_HOURS = 48;
 const SUBMISSION_RETENTION_MS = SUBMISSION_RETENTION_HOURS * 60 * 60 * 1000;
 const FINAL_SUBMISSION_STATUSES = new Set(['submitted', 'grading', 'graded', 'returned', 'running', 'passed', 'failed', 'error']);
 
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
 const getSubmissionArchiveAfter = (submission) => {
   const archiveAfter = submission?.archive_after || submission?.archiveAfter;
   if (archiveAfter) {
@@ -86,6 +88,74 @@ const emitSubmissionEvent = (eventName, submission) => {
     score: submission.score,
     createdAt: submission.created_at || submission.createdAt || new Date().toISOString(),
     updatedAt: submission.updated_at || submission.updatedAt || new Date().toISOString()
+  });
+};
+
+// Calculate relative time (e.g., "2 min ago", "1 hour ago")
+const getRelativeTime = (date) => {
+  const now = new Date();
+  const when = new Date(date);
+  const diffMs = now.getTime() - when.getTime();
+  const diffSecs = Math.floor(diffMs / 1000);
+  const diffMins = Math.floor(diffSecs / 60);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffSecs < 60) return 'just now';
+  if (diffMins < 60) return `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+};
+
+// Emit notification to teacher when student submits assignment
+const emitSubmissionToTeacher = async (submission, assignmentTitle, studentEmail, studentName, teacherEmail) => {
+  const socketServer = globalThis.__socketIO;
+
+  if (!socketServer || !submission?.classroom_id) {
+    logger.warn('Teacher submission notification skipped: Socket.IO is not initialized or classroom_id is missing.', {
+      submissionId: submission?.id || submission?._id?.toString(),
+      classroomId: submission?.classroom_id
+    });
+    return;
+  }
+
+  const submittedAt = submission.submitted_at || submission.submittedAt || new Date().toISOString();
+  const relativeTime = getRelativeTime(submittedAt);
+
+  const recipientRooms = new Set([String(submission.classroom_id)]);
+  const normalizedTeacherEmail = normalizeEmail(teacherEmail);
+  if (normalizedTeacherEmail) {
+    recipientRooms.add(`user:${normalizedTeacherEmail}`);
+  }
+
+  const payload = {
+    type: 'submission_received',
+    event: 'submission:received',
+    submissionId: submission.id || submission._id?.toString(),
+    classroomId: String(submission.classroom_id),
+    assignmentId: submission.assignment_id,
+    assignmentTitle: assignmentTitle || '',
+    studentEmail: studentEmail || submission.student_email,
+    studentName: studentName || studentEmail?.split('@')[0] || 'A student',
+    status: submission.status,
+    score: submission.score,
+    submittedAt: submittedAt,
+    submittedAtRelative: relativeTime,
+    timestamp: Date.now()
+  };
+
+  console.log('[socket] emit notification:submission', {
+    rooms: Array.from(recipientRooms),
+    submissionId: payload.submissionId,
+    assignmentId: payload.assignmentId,
+    teacherEmail: normalizedTeacherEmail || null
+  });
+
+  socketServer.to(Array.from(recipientRooms)).emit('notification:submission', payload);
+
+  logger.info(`Teacher notification emitted: ${studentEmail} submitted ${assignmentTitle} - ${relativeTime}`, {
+    classroomId: String(submission.classroom_id),
+    teacherEmail: normalizedTeacherEmail || null
   });
 };
 
@@ -601,6 +671,13 @@ router.post('/:id/submit',
         });
       }
 
+      const classroom = await Classroom.findById(submission.classroom_id).lean();
+      if (!classroom) {
+        return res.status(404).json({
+          error: 'Classroom not found'
+        });
+      }
+
       if (assignment.due_date && new Date(assignment.due_date) < new Date()) {
         return res.status(400).json({
           error: 'Assignment submission deadline has passed'
@@ -660,6 +737,28 @@ router.post('/:id/submit',
       });
 
       emitSubmissionEvent('submission:updated', updatedSubmission);
+
+      // Emit notification to teacher about student submission
+      await emitSubmissionToTeacher(
+        updatedSubmission,
+        assignment.title,
+        user.email,
+        user.full_name || user.name || user.email,
+        classroom.faculty_email
+      );
+
+      console.log('[notification] submission notification flow', {
+        submissionId: updatedSubmission.id,
+        assignmentId: String(assignment._id),
+        teacherEmail: classroom.faculty_email
+      });
+
+      logger.info('Submission notification flow completed.', {
+        submissionId: updatedSubmission.id,
+        assignmentId: String(assignment._id),
+        classroomId: String(classroom._id),
+        teacherEmail: classroom.faculty_email
+      });
 
       if (gradingResult) {
         logger.info(`Auto-grading completed for submission ${req.params.id} with score ${gradingResult.score}`);

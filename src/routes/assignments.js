@@ -4,13 +4,22 @@
  */
 
 import express from 'express';
-import { Assignment, Classroom } from '../models/index.js';
+import { Assignment, Classroom, User } from '../models/index.js';
 import { validateBody, validateQuery, validateParams, schemas } from '../middleware/validation.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { getAssignmentEmailStatus, sendAssignmentAssignedEmails } from '../services/emailNotifications.js';
 import logger from '../utils/logger.js';
 import Joi from 'joi';
 
 const router = express.Router();
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+const getStudentEmails = (classroom) => Array.from(new Set(
+  (classroom?.student_emails || [])
+    .map(normalizeEmail)
+    .filter(Boolean)
+));
 
 const mapTestCasesFromRequest = (testCases = []) => {
   return testCases.map((testCase) => ({
@@ -34,6 +43,115 @@ const serializeAssignment = (assignment) => {
       weight: testCase.weight || 1
     }))
   };
+};
+
+const getTeacherDisplayName = async (user, facultyEmail) => {
+  const tokenName = user?.full_name || user?.fullName || user?.name;
+  if (tokenName && tokenName !== user?.email) {
+    return tokenName;
+  }
+
+  const faculty = await User.findOne({ email: String(facultyEmail || user?.email || '').toLowerCase() })
+    .select('full_name email')
+    .lean()
+    .catch(() => null);
+
+  return faculty?.full_name || faculty?.email || user?.email || 'Your teacher';
+};
+
+// Calculate relative time (e.g., "2 min ago", "1 hour ago")
+const getRelativeTime = (date) => {
+  const now = new Date();
+  const when = new Date(date);
+  const diffMs = now.getTime() - when.getTime();
+  const diffSecs = Math.floor(diffMs / 1000);
+  const diffMins = Math.floor(diffSecs / 60);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffSecs < 60) return 'just now';
+  if (diffMins < 60) return `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+};
+
+// Format deadline for display
+const formatDeadline = (dueDate) => {
+  if (!dueDate) return 'No deadline';
+  
+  const deadline = new Date(dueDate);
+  if (Number.isNaN(deadline.getTime())) return 'No deadline';
+  
+  const now = new Date();
+  const diffMs = deadline.getTime() - now.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  
+  if (diffMs < 0) return 'Overdue';
+  if (diffDays === 0) return 'Due today';
+  if (diffDays === 1) return 'Due tomorrow';
+  if (diffDays < 7) return `Due in ${diffDays} days`;
+  
+  return deadline.toLocaleString('en-IN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
+// Emit notification to students when assignment is assigned
+const emitAssignmentToStudents = (assignment, classroom, teacherName) => {
+  const socketServer = globalThis.__socketIO;
+
+  if (!socketServer || !assignment?.classroom_id) {
+    logger.warn('Assignment socket notification skipped: Socket.IO is not initialized or classroom_id is missing.', {
+      assignment: assignment?.title,
+      classroomId: assignment?.classroom_id
+    });
+    return;
+  }
+
+  const dueDateText = formatDeadline(assignment.due_date);
+  const assignedAt = assignment.assigned_date || new Date().toISOString();
+  const relativeTime = getRelativeTime(assignedAt);
+
+  const recipientRooms = new Set([
+    String(assignment.classroom_id),
+    ...getStudentEmails(classroom).map((email) => `user:${email}`)
+  ]);
+
+  const payload = {
+    type: 'assignment_assigned',
+    event: 'assignment:assigned',
+    assignmentId: assignment.id || assignment._id?.toString(),
+    classroomId: String(assignment.classroom_id),
+    assignmentTitle: assignment.title || '',
+    teacherName: teacherName || 'Your teacher',
+    dueDate: assignment.due_date,
+    dueDateRelative: dueDateText,
+    assignedAt: assignedAt,
+    assignedAtRelative: relativeTime,
+    timestamp: Date.now()
+  };
+
+  console.log('[socket] emit notification:assignment', {
+    rooms: Array.from(recipientRooms),
+    assignmentId: payload.assignmentId,
+    classroomId: payload.classroomId
+  });
+
+  socketServer.to(Array.from(recipientRooms)).emit('notification:assignment', payload);
+
+  logger.info(`Student notification emitted: Assignment "${assignment.title}" assigned by ${teacherName}`, {
+    classroomId: String(assignment.classroom_id),
+    recipients: getStudentEmails(classroom).length
+  });
+};
+
+// Emit real-time notification for assignment assigned to class
+const emitAssignmentAssigned = (assignment, classroom, teacherName) => {
+  emitAssignmentToStudents(assignment, classroom, teacherName);
 };
 
 // Assignment validation schemas
@@ -189,6 +307,10 @@ router.post('/',
         memory_limit: req.body.memory_limit,
         due_date: req.body.due_date,
         is_published: true,
+        is_assigned: true,
+        assigned_to: 'all',
+        assigned_date: new Date(),
+        assigned_by: user.email,
         auto_grade: req.body.auto_grade,
         created_by: user.email,
         metadata: {
@@ -197,14 +319,41 @@ router.post('/',
       };
 
       const assignment = await Assignment.create(assignmentData);
+      const teacherName = await getTeacherDisplayName(user, classroom.faculty_email);
+      const studentEmails = getStudentEmails(classroom);
+
+      logger.info(`Assignment created and assigned: ${assignment.title} by ${user.email}`, {
+        classroomId: String(classroom._id),
+        students: studentEmails.length
+      });
+
+      const emailResult = await sendAssignmentAssignedEmails({
+        assignment,
+        classroom,
+        teacherName,
+        studentEmails
+      });
+
+      console.log('[notification] assignment created notification flow', {
+        assignmentId: assignment._id?.toString(),
+        recipients: studentEmails,
+        emailResult
+      });
+
+      emitAssignmentAssigned(assignment, classroom, teacherName);
+
+      logger.info('Assignment create notification flow completed.', {
+        assignmentId: assignment._id?.toString(),
+        emailResult
+      });
 
       res.status(201).json({
         success: true,
         assignment: serializeAssignment(assignment),
-        message: 'Assignment created successfully'
+        message: 'Assignment created and assigned successfully',
+        students_count: studentEmails.length,
+        email_notifications: emailResult
       });
-
-      logger.info(`Assignment created: ${assignment.title} by ${user.email}`);
 
     } catch (error) {
       logger.error('Create assignment error:', error);
@@ -220,7 +369,7 @@ router.post('/',
  * GET /api/assignments/:id
  * Get specific assignment
  */
-router.get('/:id',
+router.get('/:id([0-9a-fA-F]{24})',
   validateParams({ id: schemas.objectId }),
   asyncHandler(async (req, res) => {
     try {
@@ -421,20 +570,114 @@ router.post('/:id/assign-to-class',
       assignment.assigned_by = user.email;
 
       const updatedAssignment = await assignment.save();
+      const teacherName = await getTeacherDisplayName(user, classroom.faculty_email);
+      const studentEmails = getStudentEmails(classroom);
+      
+      logger.info('Starting assignment assign notification flow.', {
+        assignmentId,
+        classroomId: String(classroom._id),
+        students: studentEmails.length
+      });
 
-      logger.info(`Assignment ${assignment.title} assigned to all students in classroom ${classroom.name} by ${user.email}`);
+      const emailResult = await sendAssignmentAssignedEmails({
+        assignment: updatedAssignment,
+        classroom,
+        teacherName,
+        studentEmails
+      });
+
+      console.log('[notification] assignment assigned notification flow', {
+        assignmentId,
+        recipients: studentEmails,
+        emailResult
+      });
+
+      emitAssignmentAssigned(updatedAssignment, classroom, teacherName);
+
+      logger.info(`Assignment ${assignment.title} assigned to all students in classroom ${classroom.name} by ${user.email}`, {
+        emailResult
+      });
 
       res.json({
         success: true,
         assignment: serializeAssignment(updatedAssignment),
         message: `Assignment "${assignment.title}" has been assigned to all ${classroom.student_emails?.length || 0} students in the classroom`,
-        students_count: classroom.student_emails?.length || 0
+        students_count: classroom.student_emails?.length || 0,
+        email_notifications: emailResult
       });
 
     } catch (error) {
       logger.error('Assign assignment error:', error);
       res.status(500).json({
         error: 'Failed to assign assignment',
+        message: error.message
+      });
+    }
+  })
+);
+
+/**
+ * POST /api/assignments/:id/resend-notifications
+ * Resend assignment email notifications to all students in the classroom (faculty only)
+ */
+router.post('/:id/resend-notifications',
+  validateParams({ id: schemas.objectId }),
+  asyncHandler(async (req, res) => {
+    try {
+      const user = req.user;
+      const assignment = await Assignment.findById(req.params.id);
+
+      if (!assignment) {
+        return res.status(404).json({
+          error: 'Assignment not found'
+        });
+      }
+
+      const classroom = await Classroom.findById(assignment.classroom_id);
+      if (!classroom) {
+        return res.status(404).json({
+          error: 'Classroom not found'
+        });
+      }
+
+      if (classroom.faculty_email !== user.email && user.role !== 'admin') {
+        return res.status(403).json({
+          error: 'Only faculty can resend assignment notifications'
+        });
+      }
+
+      const teacherName = await getTeacherDisplayName(user, classroom.faculty_email);
+      const studentEmails = getStudentEmails(classroom);
+      const emailStatus = getAssignmentEmailStatus();
+
+      logger.info('Starting assignment email resend flow.', {
+        assignmentId: assignment._id?.toString(),
+        classroomId: classroom._id?.toString(),
+        students: studentEmails.length,
+        emailStatus
+      });
+
+      const emailResult = await sendAssignmentAssignedEmails({
+        assignment,
+        classroom,
+        teacherName,
+        studentEmails
+      });
+
+      res.json({
+        success: emailResult.sent > 0 && emailResult.failed === 0,
+        assignment: serializeAssignment(assignment),
+        message: emailResult.sent > 0
+          ? `Email resent to ${emailResult.sent} student(s)`
+          : 'Email was not sent because SMTP is not fully configured',
+        students_count: studentEmails.length,
+        email_notifications: emailResult,
+        email_status: emailStatus
+      });
+    } catch (error) {
+      logger.error('Resend assignment notifications error:', error);
+      res.status(500).json({
+        error: 'Failed to resend assignment notifications',
         message: error.message
       });
     }

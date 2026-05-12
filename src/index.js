@@ -9,6 +9,9 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
 import dotenv from 'dotenv';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { connectMongoDB, getConnectionStatus } from './config/mongodb.js';
 import { createCorsOriginChecker, parseCorsOrigins } from './config/cors.js';
 
@@ -33,10 +36,23 @@ import authMiddleware from './middleware/auth.js';
 import { startSocketIOServer } from './services/socketio.js';
 import { initializeCache } from './services/cache.js';
 import { initializeDatabase } from './services/database_init.js';
+import { getAssignmentEmailStatus, sendEmail } from './services/emailNotifications.js';
 import logger from './utils/logger.js';
 
 // Load environment variables
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const envCandidates = [
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(__dirname, '.env'),
+  path.resolve(__dirname, '.evn')
+];
+
+envCandidates.forEach((envPath) => {
+  if (existsSync(envPath)) {
+    dotenv.config({ path: envPath, override: false });
+  }
+});
 
 // Initialize Express app
 const app = express();
@@ -79,6 +95,32 @@ if (process.env.ENABLE_REQUEST_LOGGING === 'true') {
 
 // Health check (before auth middleware)
 app.use('/health', healthRoutes);
+
+app.get('/api/test-email', async (req, res) => {
+  const to = String(req.query.to || req.query.email || '').trim().toLowerCase();
+
+  console.log('[email] /api/test-email called', { to });
+
+  if (!to) {
+    return res.status(400).json({
+      success: false,
+      error: 'Query param "to" or "email" is required',
+      email_status: getAssignmentEmailStatus()
+    });
+  }
+
+  const result = await sendEmail(
+    to,
+    'liveMentor AI CodeStudio test email',
+    'This is a test email from liveMentor AI CodeStudio backend.'
+  );
+
+  res.status(result.success ? 200 : 500).json({
+    success: result.success,
+    result,
+    email_status: getAssignmentEmailStatus()
+  });
+});
 
 // API documentation (if enabled)
 if (process.env.ENABLE_SWAGGER_DOCS === 'true') {

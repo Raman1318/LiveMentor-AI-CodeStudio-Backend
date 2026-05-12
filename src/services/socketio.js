@@ -26,7 +26,7 @@ const DEFAULT_INTERACTIVE_COMPILE_TIMEOUT = 30000;
 const getJwtSecret = () => process.env.JWT_SECRET || 'your-jwt-secret-key-change-this-in-production';
 
 const sanitizeUser = (decodedUser = {}) => {
-  const email = decodedUser.email;
+  const email = String(decodedUser.email || '').trim().toLowerCase();
   const fallbackName = email ? email.split('@')[0] : 'anonymous';
 
   return {
@@ -347,7 +347,7 @@ const startInteractiveTerminalSession = async (socket, payload = {}) => {
   });
 
   child.on('close', async (exitCode, signal) => {
-    await cleanupAndNotify({ exitCode: exitCode ?? 0, signal });
+    await cleanupAndNotify({ exitCode: exitCode ?? (signal ? 143 : 0), signal });
   });
 
   socket.emit('terminal:started', {
@@ -698,6 +698,15 @@ export const startSocketIOServer = (httpServer) => {
     socket.data.roomKey = null;
     socket.data.isPrivateRoom = false;
     socket.data.interventionRoomId = null;
+
+    const userRoom = `user:${socket.user.email}`;
+    socket.join(userRoom);
+    console.log('[socket] user notification room joined', {
+      socketId: socket.id,
+      email: socket.user.email,
+      room: userRoom
+    });
+    logger.info(`Socket ${socket.id} joined notification room ${userRoom}`);
 
     socket.on('collaboration:join', (payload) => handleJoinClassroom(socket, payload));
     socket.on('collaboration:leave', () => removeSocketFromClassroom(socket, 'left'));
